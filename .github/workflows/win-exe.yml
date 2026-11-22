@@ -523,33 +523,6 @@ jobs:
           echo "value=${CMD_OUTPUT[0]}" >> $GITHUB_OUTPUT
       - name: Add possible alpha/beta tags to installer name
         run: mv installer/Cryptomator-Installer.exe "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.executable-suffix }}.exe"
-<<<<<<< HEAD
-      - name: Create SBOM
-        # extends the SBOM of the bundled msi, which was downloaded with it
-        run: |
-          [[ "${WINFSP_MSI}" =~ winfsp-([0-9.]+)\.msi$ ]]
-          export WINFSP_VERSION="${BASH_REMATCH[1]}"
-          [[ "${WINFSP_UNINSTALLER}" =~ /releases/download/([^/]+)/ ]]
-          export WINFSP_UNINSTALLER_VERSION="${BASH_REMATCH[1]}"
-          read -ra WINFSP_MSI_SUM < <(sha512sum dist/win/bundle/resources/winfsp.msi)
-          export WINFSP_MSI_SHA512="${WINFSP_MSI_SUM[0]}"
-          read -ra WINFSP_UNINSTALLER_SUM < <(sha512sum dist/win/bundle/resources/winfsp-uninstaller.exe)
-          export WINFSP_UNINSTALLER_SHA512="${WINFSP_UNINSTALLER_SUM[0]}"
-          ARTIFACT="Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.executable-suffix }}.exe"
-          sha512sum "${ARTIFACT}" > shipped-files.sha512
-          jq -s --arg uuid "$(pwsh -NoProfile -Command '[guid]::NewGuid().ToString()')" --arg filename "${ARTIFACT}" --rawfile sha512sums shipped-files.sha512 \
-            -f dist/common/merge-sbom.jq dist/win/bundle/resources/Cryptomator-*.msi.cdx.json dist/win/exe.cdx.json \
-            > "${ARTIFACT}.cdx.json"
-      - name: Create detached GPG signature with key 615D449FE6E6A235
-        run: |
-          echo "${GPG_PRIVATE_KEY}" | gpg --batch --quiet --import
-          echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.exe
-          echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.exe.cdx.json
-        env:
-          GPG_PRIVATE_KEY: ${{ secrets.RELEASES_GPG_PRIVATE_KEY }}
-          GPG_PASSPHRASE: ${{ secrets.RELEASES_GPG_PASSPHRASE }}
-=======
->>>>>>> f65ba3080 (license validation removal + removing -SNAPSHOT from version name to prevent flase update available alarms)
       - name: Upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
