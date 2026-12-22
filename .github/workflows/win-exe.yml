@@ -1,8 +1,6 @@
 name: Build Windows Installer
 
 on:
-  schedule:
-    - cron: '0 19 20 * *'
   workflow_call:
     inputs:
       semVerNum:
@@ -57,20 +55,12 @@ on:
       semVerSuffix:
         description: 'The suffix of the version, including dash'
         required: false
-        default: '-SNAPSHOT'
+        default: ''
       sign:
         description: 'Sign binaries'
         required: false
         type: boolean
         default: false
-  push:
-    branches-ignore:
-      - 'dependabot/**'
-    paths:
-      - '.github/workflows/win-exe.yml'
-      - 'dist/win/**'
-      - 'dist/common/**'
-
 
 env:
   VERSION_NUM: ${{ inputs.semVerNum || '99.99.99'}}
@@ -382,35 +372,7 @@ jobs:
           echo "value=${CMD_OUTPUT[0]}" >> $GITHUB_OUTPUT
       - name: Add possible alpha/beta tags and architecture to installer name
         run: mv installer/Cryptomator-*.msi "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.arch }}.msi"
-      - name: Create SBOM
-        # the jlinked runtime only records JAVA_VERSION and MODULES, vendor and build come from the JDK it was linked from
-        # hashes are taken from the shipped files, after code signing changed the update helper and the jars containing DLLs
-        run: |
-          set -a
-          . "${JAVA_HOME}/release"
-          . runtime/release
-          set +a
-          read -r JAVAFX_MODULE < <(jmod describe openjfx-jmods/javafx.base.jmod)
-          export JAVAFX_VERSION="${JAVAFX_MODULE#*@}"
-          read -ra UPDATE_HELPER_SUM < <(sha512sum "appdir/update-helper/win-updater-${ARCH}.exe")
-          export UPDATE_HELPER_SHA512="${UPDATE_HELPER_SUM[0]}"
-          ARTIFACT="Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${ARCH}.msi"
-          { sha512sum "${ARTIFACT}"; find appdir/Cryptomator/app -name '*.jar' -exec sha512sum {} +; } > shipped-files.sha512
-          jq -s --arg uuid "$(pwsh -NoProfile -Command '[guid]::NewGuid().ToString()')" --arg filename "${ARTIFACT}" --rawfile sha512sums shipped-files.sha512 \
-            -f dist/common/merge-sbom.jq target/bom.json dist/common/jlink-runtime.cdx.json dist/win/msi.cdx.json \
-            > "${ARTIFACT}.cdx.json"
-        env:
-          ARCH: ${{ matrix.arch }}
-          OPENJFX_URL: ${{ env.OPENJFX_JMODS_AMD64 }}
-          UPDATE_HELPER_HASH: ${{ matrix.update-helper-hash }}
-      - name: Create detached GPG signature with key 615D449FE6E6A235
-        run: |
-          echo "${GPG_PRIVATE_KEY}" | gpg --batch --quiet --import
-          echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.msi
-          echo "${GPG_PASSPHRASE}" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -u 615D449FE6E6A235 --detach-sign -a Cryptomator-*.msi.cdx.json
-        env:
-          GPG_PRIVATE_KEY: ${{ secrets.RELEASES_GPG_PRIVATE_KEY }}
-          GPG_PASSPHRASE: ${{ secrets.RELEASES_GPG_PASSPHRASE }}
+
       - name: Upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -561,6 +523,7 @@ jobs:
           echo "value=${CMD_OUTPUT[0]}" >> $GITHUB_OUTPUT
       - name: Add possible alpha/beta tags to installer name
         run: mv installer/Cryptomator-Installer.exe "Cryptomator-${VERSION_NUM}${VERSION_SUFFIX}-${{ matrix.executable-suffix }}.exe"
+<<<<<<< HEAD
       - name: Create SBOM
         # extends the SBOM of the bundled msi, which was downloaded with it
         run: |
@@ -585,6 +548,8 @@ jobs:
         env:
           GPG_PRIVATE_KEY: ${{ secrets.RELEASES_GPG_PRIVATE_KEY }}
           GPG_PASSPHRASE: ${{ secrets.RELEASES_GPG_PASSPHRASE }}
+=======
+>>>>>>> f65ba3080 (license validation removal + removing -SNAPSHOT from version name to prevent flase update available alarms)
       - name: Upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
